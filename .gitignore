@@ -1,0 +1,12 @@
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Files outside the application
+/frontend/
+/bedrock-server-1.26.52.3.zip
+/egg-vanilla-bedrock.json
+/laporan-2-tabel_f28062.xlsx
+/penjualan.csv
+/tokowa-fenew.zip

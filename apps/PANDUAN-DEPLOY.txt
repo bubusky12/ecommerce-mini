@@ -1,0 +1,144 @@
+PANDUAN SEDERHANA UNTUK MEMASANG TOKO ONLINE KE INTERNET
+=========================================================
+
+Panduan ini menjelaskan apa saja yang perlu disiapkan supaya toko bisa dibuka oleh pelanggan melalui internet.
+
+GAMBARAN SINGKAT
+----------------
+Toko ini punya tiga bagian:
+1. Halaman toko yang dilihat pelanggan.
+2. Server yang mengurus produk, pesanan, dan pembayaran.
+3. Database yang menyimpan data toko.
+
+Ketiganya perlu dipasang dan dihubungkan. Jangan unggah file .env ke internet atau ke GitHub. File itu berisi password dan kunci rahasia.
+
+YANG PERLU DISIAPKAN
+--------------------
+1. Domain untuk alamat toko, misalnya https://tokosaya.com.
+2. Hosting untuk halaman toko.
+3. Hosting Node.js untuk server aplikasi.
+4. Database MySQL.
+5. Penyimpanan file yang tidak terhapus saat server dimulai ulang.
+
+Beberapa layanan hosting menyediakan beberapa kebutuhan ini sekaligus. Nama menu dan cara pengaturannya berbeda-beda di setiap penyedia.
+
+LANGKAH 1 — SIAPKAN DATABASE
+----------------------------
+Di layanan hosting database, buat database MySQL dan pengguna khusus untuk aplikasi ini.
+
+Catat empat informasi berikut:
+- Alamat database
+- Nama pengguna database
+- Password database
+- Nama database
+
+Masukkan informasi tersebut ke pengaturan environment backend dengan nama:
+DB_HOST
+DB_USER
+DB_PASSWORD
+DB_NAME
+
+LANGKAH 2 — PASANG SERVER APLIKASI
+---------------------------------
+Unggah source code ke hosting Node.js. Pada hosting, atur environment backend berikut. Ganti contoh nilainya dengan milik Anda.
+
+PORT=3300
+DB_HOST=alamat-database
+DB_USER=pengguna-database
+DB_PASSWORD=password-database
+DB_NAME=nama-database
+JWT_SECRET=isi-dengan-kunci-acak-yang-panjang
+FRONTEND_URL=https://tokosaya.com
+
+PORT mengikuti angka yang ditentukan hosting jika hosting memberikan angka sendiri.
+JWT_SECRET adalah kunci untuk menjaga sesi login admin. Buat nilai acak yang panjang dan jangan bagikan.
+FRONTEND_URL adalah alamat toko yang akan dibuka pelanggan.
+
+Untuk memakai Tripay production, tambahkan data dari akun Tripay production:
+
+TRIPAY_MODE=production
+TRIPAY_API_KEY=kunci-api-tripay
+TRIPAY_PRIVATE_KEY=kunci-rahasia-tripay
+TRIPAY_MERCHANT_CODE=kode-merchant-tripay
+TRIPAY_PAYMENT_METHOD=QRIS
+TRIPAY_CALLBACK_URL=https://api.tokosaya.com/api/payment/tripay/callback
+TRIPAY_RETURN_URL=https://tokosaya.com/checkout
+
+Alamat api.tokosaya.com di atas hanya contoh. Gunakan alamat server Anda sendiri.
+Daftarkan alamat TRIPAY_CALLBACK_URL yang sama di dashboard Tripay.
+Jangan gunakan kunci sandbox untuk toko production. Uji pembayaran dahulu di sandbox sebelum menerima pembayaran sungguhan.
+
+Setelah environment diatur, jalankan server dengan perintah:
+npm ci
+npm start
+
+Perintah tersebut dijalankan dari folder backend. Hosting Node.js biasanya punya bagian untuk mengatur perintah mulai aplikasi.
+
+LANGKAH 3 — SIAPKAN HALAMAN TOKO
+--------------------------------
+Atur alamat API di environment frontend:
+
+VITE_API_BASE_URL=https://api.tokosaya.com/api
+
+Ganti alamat tersebut dengan alamat server Anda. Jika toko dan server memakai satu domain, alamatnya bisa seperti ini:
+VITE_API_BASE_URL=https://tokosaya.com/api
+
+Penting: setiap kali alamat ini diubah, halaman toko harus dibuat ulang dengan perintah:
+npm ci
+npm run build
+
+Perintah dijalankan dari folder apps. Setelah selesai, unggah isi folder dist ke hosting halaman toko.
+
+Hosting halaman toko perlu diarahkan agar alamat seperti /checkout dan /download tetap membuka halaman aplikasi, bukan menampilkan pesan halaman tidak ditemukan.
+
+LANGKAH 4 — HUBUNGKAN ALAMAT TOKO DAN SERVER
+--------------------------------------------
+Server hanya mengizinkan alamat toko yang tercantum di FRONTEND_URL atau CORS_ORIGINS. Pengaturan ini mencegah situs lain menggunakan API toko.
+
+Jika pelanggan membuka toko dari lebih dari satu alamat, misalnya dengan dan tanpa www, isi CORS_ORIGINS dengan semua alamat, pisahkan memakai koma:
+CORS_ORIGINS=https://tokosaya.com,https://www.tokosaya.com
+
+Alamat FRONTEND_URL tetap dipakai untuk tautan kembali dari pembayaran dan tautan unduh produk digital lewat email.
+
+LANGKAH 5 — SIAPKAN AKUN ADMIN
+------------------------------
+Database baru belum memiliki akun admin. Buat akun admin pertama melalui fitur setup aplikasi sebelum toko dibuka ke umum.
+
+Setelah akun pertama dibuat, minta pengelola server untuk menonaktifkan atau mengunci alamat setup admin. Jangan biarkan fitur setup terbuka untuk umum.
+
+LANGKAH 6 — SIMPAN FILE PRODUK
+-----------------------------
+Gambar produk disimpan di backend/uploads.
+File produk digital disimpan secara privat di backend/private/digital.
+
+Minta hosting menyediakan penyimpanan permanen untuk kedua folder tersebut. Jika tidak, gambar dan file digital bisa hilang saat aplikasi diperbarui atau server dimulai ulang.
+
+Folder private/digital tidak boleh dibuka sebagai folder publik. Pelanggan harus mengunduh file digital melalui tautan yang dibuat aplikasi setelah pembayaran berhasil.
+
+LANGKAH 7 — EMAIL INVOICE (OPSIONAL)
+-----------------------------------
+Jika ingin mengirim invoice dan tautan produk digital melalui email, isi pengaturan SMTP berikut di environment backend:
+
+SMTP_HOST=alamat-server-email
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=akun-email
+SMTP_PASS=password-email
+SMTP_FROM_EMAIL=alamat-pengirim
+SMTP_FROM_NAME=nama-toko
+
+Jika tidak ingin memakai email, bagian ini boleh dikosongkan.
+
+SEBELUM TOKO DIBUKA
+-------------------
+[ ] Alamat toko bisa dibuka dengan HTTPS.
+[ ] Halaman toko bisa mengambil daftar produk dari server.
+[ ] Admin bisa login.
+[ ] Gambar dan file digital tetap ada setelah server dimulai ulang.
+[ ] Pembayaran sandbox berhasil diuji sampai status pesanan berubah menjadi berhasil.
+[ ] Tripay sudah diarahkan ke callback production yang benar.
+[ ] Email invoice sudah diuji jika SMTP digunakan.
+[ ] Password dan kunci rahasia tidak dimasukkan ke source code atau halaman frontend.
+[ ] Database dan file produk memiliki salinan cadangan.
+
+Jika memakai hosting tertentu dan ingin panduan yang lebih rinci, catat nama penyedia hosting serta domain yang akan dipakai. Nama menu dan langkah pemasangannya bergantung pada penyedia tersebut.
